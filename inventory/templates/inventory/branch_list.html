@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}شعب{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>شعب</h1>
+  <div class="actions">
+    {% if perms.inventory.add_branch %}<a class="btn btn-primary" href="{% url 'inventory:branch_create' %}">شعبه جدید</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+  <input type="search" name="q" value="{{ q }}" class="form-control" style="max-width: 280px" placeholder="جست‌وجوی نام، کد یا شهر">
+  <select name="status" class="form-select" style="max-width: 160px">
+    <option value="" {% if not status %}selected{% endif %}>همه وضعیت‌ها</option>
+    <option value="active" {% if status == "active" %}selected{% endif %}>فقط فعال</option>
+    <option value="inactive" {% if status == "inactive" %}selected{% endif %}>فقط غیرفعال</option>
+  </select>
+  <button class="btn btn-outline-secondary" type="submit">اعمال</button>
+</form>
+
+<div class="panel">
+  {% if branches %}
+  <table class="data-table">
+    <thead><tr><th>نام</th><th>کد</th><th>شهر</th><th>تعداد دارایی</th><th>وضعیت</th></tr></thead>
+    <tbody>
+    {% for branch in branches %}
+      <tr>
+        <td><a href="{% url 'inventory:branch_detail' branch.pk %}">{{ branch.name }}</a></td>
+        <td class="ltr-cell">{{ branch.code }}</td>
+        <td>{{ branch.city }}</td>
+        <td>{{ branch.asset_count }}</td>
+        <td><span class="tag {% if branch.is_active %}tag-ok{% endif %}">{% if branch.is_active %}فعال{% else %}غیرفعال{% endif %}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    {% if q or status %}شعبه‌ای با این فیلتر پیدا نشد.{% else %}هنوز شعبه‌ای ثبت نشده است.{% endif %}
+    {% if perms.inventory.add_branch and not q and not status %}<div class="mt-2"><a class="btn btn-primary" href="{% url 'inventory:branch_create' %}">ثبت اولین شعبه</a></div>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% if is_paginated %}
+<div class="d-flex gap-2 mt-3">
+  {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&status={{ status }}">قبلی</a>{% endif %}
+  <span class="align-self-center text-muted">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&status={{ status }}">بعدی</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | مرجع دارایی‌های IT</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.rtl.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+{% with ns=request.resolver_match.namespace %}
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">مرجع دارایی‌های IT<small>شبکه و تجهیزات شعب</small></div>
+    <a class="nav-item {% if ns == 'reports' %}active{% endif %}" href="{% url 'reports:dashboard' %}">داشبورد</a>
+    <a class="nav-item {% if ns == 'inventory' %}active{% endif %}" href="{% url 'inventory:branch_list' %}">شعب</a>
+    <a class="nav-item" href="{% url 'admin:inventory_asset_changelist' %}">دارایی‌ها</a>
+    <div class="nav-note">فعلاً از پنل ادمین</div>
+    <a class="nav-item" href="{% url 'admin:index' %}">پنل ادمین</a>
+    <div class="sidebar-foot">
+      <div class="mb-1">{{ user.get_username }}</div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button type="submit" class="btn btn-link">خروج</button>
+      </form>
+    </div>
+  </aside>
+  <main class="content">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} py-2" role="alert">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endwith %}
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

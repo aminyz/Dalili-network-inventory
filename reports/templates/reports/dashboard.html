@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}داشبورد{% endblock %}
+{% block content %}
+<div class="page-head"><h1>داشبورد</h1></div>
+
+<div class="stat-row">
+  <div class="stat">
+    <div class="stat-label">شعب فعال</div>
+    <div class="stat-value">{{ branch_active }}</div>
+    <div class="stat-sub">از {{ branch_total }} شعبه ثبت‌شده</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">کل دارایی‌ها</div>
+    <div class="stat-value">{{ asset_total }}</div>
+    <div class="stat-sub">در همه شعب</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">دارایی‌های فعال</div>
+    <div class="stat-value">{{ asset_active }}</div>
+    <div class="stat-sub">وضعیت «فعال»</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">نیازمند بررسی</div>
+    <div class="stat-value">—</div>
+    <div class="stat-sub">با ثبت بررسی‌ها فعال می‌شود</div>
+  </div>
+</div>
+
+{% if perms.inventory.view_asset %}
+<h2 class="section-title">آخرین تغییرات دارایی‌ها</h2>
+<div class="panel">
+  {% if recent_changes %}
+  <table class="data-table">
+    <thead><tr><th>زمان</th><th>کاربر</th><th>تغییر</th><th>دارایی</th></tr></thead>
+    <tbody>
+    {% for h in recent_changes %}
+      <tr>
+        <td class="ltr-cell">{{ h.history_date|date:"Y-m-d H:i" }}</td>
+        <td>{{ h.history_user|default:"—" }}</td>
+        <td>{% if h.history_type == "+" %}ثبت{% elif h.history_type == "~" %}ویرایش{% else %}حذف{% endif %}</td>
+        <td>{{ h.name }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">هنوز تغییری ثبت نشده است. اولین شعبه را بسازید و سپس دارایی‌هایش را اضافه کنید.</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
