@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}بررسی‌ها{% endblock %}
+{% block content %}
+<div class="page-head"><h1>بررسی‌ها</h1></div>
+
+<form method="get" class="filters">
+  <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="نام دستگاه">
+  <select name="branch" class="form-select" onchange="this.form.submit()">
+    <option value="">همه شعب</option>
+    {% for b in branches %}<option value="{{ b.pk }}" {% if f_branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+  </select>
+  <select name="outcome" class="form-select" onchange="this.form.submit()">
+    <option value="">همه نتیجه‌ها</option>
+    {% for value, label in outcome_choices %}<option value="{{ value }}" {% if f_outcome == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-outline-secondary" type="submit">جست‌وجو</button>
+  {% if has_filters %}<a href="{% url 'inventory:verification_list' %}">پاک کردن فیلترها</a>{% endif %}
+  <span class="result-count">{{ page_obj.paginator.count|fa }} بررسی</span>
+</form>
+
+<div class="panel">
+  {% if verifications %}
+  <div class="table-wrap">
+  <table class="data-table stack">
+    <thead><tr><th>دستگاه</th><th>زمان</th><th>شعبه</th><th>نتیجه</th><th>روش</th><th>بررسی‌کننده</th></tr></thead>
+    <tbody>
+    {% for v in verifications %}
+      <tr>
+        <td class="cell-title"><a class="primary" href="{% url 'inventory:asset_detail' v.asset_id %}">{{ v.asset.name }}</a></td>
+        <td data-label="زمان">{{ v.verified_at|jdatetime }}</td>
+        <td data-label="شعبه">{{ v.asset.branch.name }}</td>
+        <td data-label="نتیجه"><span class="tag tag-{{ v.outcome_tone }}">{{ v.get_outcome_display }}</span></td>
+        <td data-label="روش">{{ v.get_method_display }}</td>
+        <td data-label="بررسی‌کننده" class="sub">{{ v.verified_by|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty"><strong>{% if has_filters %}بررسی‌ای با این فیلتر پیدا نشد{% else %}هنوز بررسی‌ای ثبت نشده است{% endif %}</strong>برای ثبت بررسی، صفحه یک دستگاه را باز کنید.</div>
+  {% endif %}
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

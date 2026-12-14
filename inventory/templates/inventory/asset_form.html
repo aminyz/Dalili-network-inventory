@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{% if is_update %}ویرایش {{ object.name }}{% else %}دارایی جدید{% endif %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:asset_list' %}">دارایی‌ها</a>{% if is_update %} / <a href="{% url 'inventory:asset_detail' object.pk %}">{{ object.name }}</a>{% endif %}</div>
+<div class="page-head"><h1>{% if is_update %}ویرایش «{{ object.name }}»{% else %}ثبت دارایی جدید{% endif %}</h1></div>
+
+<form method="post" class="form-page" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+  {% for error in formset.non_form_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+
+  <div class="panel">
+    <div class="panel-head"><h2>مشخصات اصلی</h2></div>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.branch css="" %}
+      {% include "includes/field.html" with field=form.asset_type css="" %}
+      {% include "includes/field.html" with field=form.name css="" %}
+      {% include "includes/field.html" with field=form.status css="" %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>مشخصات فنی</h2><span class="hint">همه اختیاری</span></div>
+    <div class="form-grid three">
+      {% include "includes/field.html" with field=form.manufacturer css="" %}
+      {% include "includes/field.html" with field=form.model css="" %}
+      {% include "includes/field.html" with field=form.os css="" %}
+      {% include "includes/field.html" with field=form.serial_number css="" %}
+      {% include "includes/field.html" with field=form.asset_tag css="" %}
+      {% include "includes/field.html" with field=form.hostname css="" %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>نگهداری</h2><span class="hint">تاریخ شمسی؛ اختیاری</span></div>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.last_cleaned_at css="" %}
+      {% include "includes/field.html" with field=form.os_installed_at css="" %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>محل و مسئول</h2></div>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.location css="" %}
+      {% include "includes/field.html" with field=form.assigned_to css="" %}
+      {% include "includes/field.html" with field=form.notes css="full" %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>رابط‌های شبکه</h2><span class="hint">برای هر کارت شبکه یک رابط اضافه کنید</span></div>
+    {{ formset.management_form }}
+    <div id="iface-list">
+      {% for f in formset %}{% include "inventory/includes/interface_form.html" %}{% endfor %}
+    </div>
+    <template id="iface-empty">{% with f=formset.empty_form %}{% include "inventory/includes/interface_form.html" %}{% endwith %}</template>
+    <div class="iface-foot"><button type="button" id="add-iface" class="btn btn-outline-secondary btn-sm">+ افزودن رابط شبکه</button></div>
+  </div>
+
+  <div class="form-bar">
+    <button type="submit" class="btn btn-primary">{% if is_update %}ذخیره تغییرات{% else %}ثبت دارایی{% endif %}</button>
+    <a class="btn btn-outline-secondary" href="{% if is_update %}{% url 'inventory:asset_detail' object.pk %}{% else %}{% url 'inventory:asset_list' %}{% endif %}">انصراف</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}دستگاه‌های من{% endblock %}
+{% block content %}
+<div class="page-head"><h1>دستگاه‌های من</h1></div>
+{% if assets %}
+<div class="my-grid">
+  {% for asset in assets %}
+  {% with nic=asset.primary_interface %}
+  <a class="panel my-card" href="{% url 'inventory:my_device' asset.pk %}">
+    <div class="my-card-top"><strong>{{ asset.name }}</strong><span class="tag tag-accent plain">{{ asset.get_asset_type_display }}</span></div>
+    <div class="sub">{{ asset.branch.name }}{% if asset.location %} · {{ asset.location }}{% endif %}</div>
+    {% if nic.ip_address %}<div class="ltr-cell mt-2" style="text-align:right">{{ nic.ip_address }}</div>{% endif %}
+  </a>
+  {% endwith %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel"><div class="empty"><strong>هنوز دستگاهی به حساب شما اختصاص داده نشده است</strong>برای دسترسی با بخش IT تماس بگیرید.</div></div>
+{% endif %}
+{% endblock %}

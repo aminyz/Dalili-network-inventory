@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}حذف بررسی{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:asset_detail' object.asset_id %}">{{ object.asset.name }}</a></div>
+<div class="page-head"><h1>حذف سابقه بررسی</h1></div>
+<div class="panel panel-pad form-page">
+  <p>بررسی «{{ object.get_outcome_display }}» در تاریخ {{ object.verified_at|jdatetime }} برای دستگاه «{{ object.asset.name }}» حذف می‌شود.</p>
+  <form method="post" class="d-flex gap-2">{% csrf_token %}
+    <button type="submit" class="btn btn-danger">حذف</button>
+    <a class="btn btn-outline-secondary" href="{% url 'inventory:asset_detail' object.asset_id %}">انصراف</a>
+  </form>
+</div>
+{% endblock %}

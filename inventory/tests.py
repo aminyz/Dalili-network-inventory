@@ -209,7 +209,7 @@ class BranchViewTests(TestCase):
     def test_login_page_and_login_flow(self):
         self.assertEqual(self.client.get(reverse("login")).status_code, 200)
         response = self.client.post(reverse("login"), {"username": "admin", "password": "pass12345"})
-        self.assertRedirects(response, reverse("reports:dashboard"))
+        self.assertRedirects(response, reverse("reports:home"), fetch_redirect_response=False)
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("login"))
 
@@ -227,10 +227,10 @@ class BranchViewTests(TestCase):
             "name": "شعبه بم", "code": "BAM-01", "city": "بم", "address": "", "notes": "", "is_active": "on"})
         branch = Branch.objects.get(name="شعبه بم")
         self.assertRedirects(response, reverse("inventory:branch_detail", args=[branch.pk]))
-        self.assertEqual(branch.code, "bam-01")  # حروف کوچک می‌شود
+        self.assertEqual(branch.code, "BAM-01")  # کد هر چیزی می‌تواند باشد و تغییری نمی‌کند
 
         self.client.post(reverse("inventory:branch_update", args=[branch.pk]), {
-            "name": "شعبه بم", "code": "bam-01", "city": "بم - مرکز", "is_active": "on"})
+            "name": "شعبه بم", "code": "BAM-01", "city": "بم - مرکز", "is_active": "on"})
         branch.refresh_from_db()
         self.assertEqual(branch.city, "بم - مرکز")
 
@@ -344,7 +344,7 @@ class AdminTests(TestCase):
     def test_admin_verification_records_current_user(self):
         asset = make_asset()
         self.client.post(reverse("admin:inventory_verification_add"), {
-            "asset": asset.pk, "verified_at_0": timezone.localdate().isoformat(),
+            "asset": asset.pk, "verified_at_0": (timezone.localdate() - timedelta(days=1)).isoformat(),
             "verified_at_1": "10:00:00", "method": "nmap", "outcome": "confirmed",
             "notes": "", "evidence_reference": "07_ports_common.nmap"})
         verification = Verification.objects.get()

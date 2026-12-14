@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}{% if creating %}کاربر جدید{% else %}ویرایش {{ target.username }}{% endif %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:user_list' %}">کاربران و دسترسی</a></div>
+<div class="page-head"><h1>{% if creating %}کاربر جدید{% else %}ویرایش «{{ target.username }}»{% endif %}</h1></div>
+<form method="post" class="form-page" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+  <div class="panel">
+    <div class="panel-head"><h2>مشخصات حساب</h2></div>
+    <div class="form-grid">
+      {% if creating %}{% include "includes/field.html" with field=form.username css="" %}{% include "includes/field.html" with field=form.password css="" %}{% endif %}
+      {% include "includes/field.html" with field=form.first_name css="" %}
+      {% include "includes/field.html" with field=form.last_name css="" %}
+      {% include "includes/field.html" with field=form.is_active css="full" %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>دستگاه‌های مجاز</h2><span class="hint">کاربر فقط همین‌ها را می‌بیند</span></div>
+    <div class="dev-tools">
+      <input type="search" id="dev-filter" class="form-control" placeholder="جست‌وجو در دستگاه‌ها…">
+    </div>
+    {% if device_groups %}
+    <div class="dev-groups" id="dev-groups">
+      {% for group in device_groups %}
+      <fieldset class="dev-group">
+        <legend>{{ group.branch.name }}</legend>
+        {% for item in group.assets %}
+        <label class="dev-item"><input type="checkbox" class="form-check-input" name="devices" value="{{ item.asset.pk }}" {% if item.checked %}checked{% endif %}>
+          <span>{{ item.asset.name }}</span> <span class="sub">{{ item.asset.get_asset_type_display }}</span></label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+    </div>
+    {% else %}<div class="empty">هنوز دارایی‌ای ثبت نشده است.</div>{% endif %}
+    {% for error in form.devices.errors %}<div class="field-error px-3 pb-2">{{ error }}</div>{% endfor %}
+  </div>
+
+  <div class="form-bar">
+    <button type="submit" class="btn btn-primary">{% if creating %}ساخت کاربر{% else %}ذخیره تغییرات{% endif %}</button>
+    <a class="btn btn-outline-secondary" href="{% url 'inventory:user_list' %}">انصراف</a>
+  </div>
+</form>
+<script>
+  document.getElementById("dev-filter")?.addEventListener("input", function () {
+    const term = this.value.trim().toLowerCase();
+    document.querySelectorAll("#dev-groups .dev-item").forEach(function (item) {
+      item.hidden = term && !item.textContent.toLowerCase().includes(term);
+    });
+    document.querySelectorAll("#dev-groups .dev-group").forEach(function (group) {
+      group.hidden = !group.querySelector(".dev-item:not([hidden])");
+    });
+  });
+</script>
+{% endblock %}

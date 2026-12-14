@@ -2,22 +2,18 @@
 {% block title %}ورود{% endblock %}
 {% block public %}
 <div class="login-wrap">
-  <div class="login-box panel panel-pad">
-    <h1>ورود به مرجع دارایی‌های IT</h1>
+  <div class="login-box panel">
+    <div class="brand">
+      <div class="brand-mark"><svg class="ico" style="stroke:#fff"><use href="#i-net"/></svg></div>
+      <div class="brand-name">مرجع دارایی‌های IT<small style="color:var(--muted)">شبکه و تجهیزات شعب</small></div>
+    </div>
+    <h1>ورود به سامانه</h1>
     <form method="post">
       {% csrf_token %}
-      {% if form.non_field_errors %}
-        {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
-      {% endif %}
-      {% for field in form %}
-        <div class="mb-3">
-          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-        </div>
-      {% endfor %}
+      {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+      {% for field in form %}<div class="mb-3">{% include "includes/field.html" with field=field css="" %}</div>{% endfor %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      <button type="submit" class="btn btn-primary w-100">ورود</button>
+      <button type="submit" class="btn btn-primary w-100 mt-1">ورود</button>
     </form>
   </div>
 </div>

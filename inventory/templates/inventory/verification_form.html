@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}ویرایش بررسی{% else %}ثبت بررسی{% endif %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:asset_list' %}">دارایی‌ها</a> / <a href="{% url 'inventory:asset_detail' asset.pk %}">{{ asset.name }}</a></div>
+<div class="page-head"><h1>{% if object %}ویرایش بررسی{% else %}ثبت بررسی{% endif %} · {{ asset.name }}</h1></div>
+<form method="post" class="form-page" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+  <div class="panel">
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.outcome css="full" %}
+      {% include "includes/field.html" with field=form.method css="" %}
+      {% include "includes/field.html" with field=form.verified_at css="" %}
+      {% include "includes/field.html" with field=form.notes css="full" %}
+      {% include "includes/field.html" with field=form.evidence_reference css="full" %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary">{% if object %}ذخیره تغییرات{% else %}ثبت بررسی{% endif %}</button>
+    <a class="btn btn-outline-secondary" href="{% url 'inventory:asset_detail' asset.pk %}">انصراف</a>
+  </div>
+</form>
+{% endblock %}

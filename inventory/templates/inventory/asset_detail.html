@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load jalali qr %}
+{% block title %}{{ asset.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:asset_list' %}">دارایی‌ها</a> / <a href="{% url 'inventory:branch_detail' asset.branch_id %}">{{ asset.branch.name }}</a></div>
+<div class="page-head">
+  <h1>
+    {{ asset.name }}
+    <span class="tag tag-accent plain">{{ asset.get_asset_type_display }}</span>
+    <span class="tag tag-{{ asset.status_tone }}">{{ asset.get_status_display }}</span>
+    {% if asset.needs_review %}<span class="tag tag-warn">{% if asset.last_verified_at %}نیازمند بررسی{% else %}بررسی نشده{% endif %}</span>{% endif %}
+  </h1>
+  <div class="actions">
+    {% if perms.inventory.add_verification %}<a class="btn btn-primary" href="{% url 'inventory:verification_create' asset.pk %}">ثبت بررسی</a>{% endif %}
+    {% if perms.inventory.change_asset %}<a class="btn btn-outline-secondary" href="{% url 'inventory:asset_update' asset.pk %}">ویرایش</a>{% endif %}
+    {% if perms.inventory.delete_asset %}<a class="btn btn-outline-danger" href="{% url 'inventory:asset_delete' asset.pk %}">حذف</a>{% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <dl class="facts">
+    <div class="fact"><dt>شعبه</dt><dd><a href="{% url 'inventory:branch_detail' asset.branch_id %}">{{ asset.branch.name }}</a></dd></div>
+    <div class="fact"><dt>سازنده / مدل</dt><dd>{% if asset.manufacturer or asset.model %}{{ asset.manufacturer }} {{ asset.model }}{% else %}—{% endif %}</dd></div>
+    <div class="fact"><dt>شماره سریال</dt><dd class="ltr">{{ asset.serial_number|default:"—" }}</dd></div>
+    <div class="fact"><dt>Asset Tag</dt><dd class="ltr">{{ asset.asset_tag|default:"—" }}</dd></div>
+    <div class="fact"><dt>Hostname</dt><dd class="ltr">{{ asset.hostname|default:"—" }}</dd></div>
+    <div class="fact"><dt>سیستم‌عامل</dt><dd class="ltr">{{ asset.os|default:"—" }}</dd></div>
+    <div class="fact"><dt>محل قرارگیری</dt><dd>{{ asset.location|default:"—" }}</dd></div>
+    <div class="fact"><dt>کاربر / مسئول</dt><dd>{{ asset.assigned_to|default:"—" }}</dd></div>
+    <div class="fact"><dt>آخرین بررسی</dt><dd>{% if asset.last_verified_at %}{{ asset.last_verified_at|jdate }} <span class="sub">({{ asset.last_verified_at|jago }})</span>{% else %}هنوز بررسی نشده{% endif %}</dd></div>
+    {% if asset.notes %}<div class="fact wide"><dt>توضیحات</dt><dd>{{ asset.notes|linebreaksbr }}</dd></div>{% endif %}
+  </dl>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>نگهداری</h2></div>
+  <div class="maint">
+    <div class="maint-item">
+      <div>
+        <div class="fact-label">آخرین بازدید تمیزکاری</div>
+        <div class="maint-value">{% if asset.last_cleaned_at %}{{ asset.last_cleaned_at|jdate_long }} <span class="sub">({{ asset.last_cleaned_at|jago }})</span>{% else %}ثبت نشده{% endif %}</div>
+      </div>
+      {% if perms.inventory.change_asset %}<form method="post" action="{% url 'inventory:asset_mark' asset.pk 'cleaned' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">ثبت امروز</button></form>{% endif %}
+    </div>
+    <div class="maint-item">
+      <div>
+        <div class="fact-label">آخرین تعویض سیستم‌عامل</div>
+        <div class="maint-value">{% if asset.os_installed_at %}{{ asset.os_installed_at|jdate_long }} <span class="sub">({{ asset.os_installed_at|jago }})</span>{% else %}ثبت نشده{% endif %}</div>
+      </div>
+      {% if perms.inventory.change_asset %}<form method="post" action="{% url 'inventory:asset_mark' asset.pk 'os' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">ثبت امروز</button></form>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if qr_url %}
+<div class="panel">
+  <div class="panel-head"><h2>QR و دسترسی</h2></div>
+  <div class="qr-panel">
+    <div class="qr-code small">{% qr_svg qr_url %}</div>
+    <div class="qr-info">
+      <div class="fact-label">آدرس داخل QR</div>
+      <div class="ltr-cell" style="text-align:right;word-break:break-all">{{ qr_url }}</div>
+      <div class="fact-label mt-3">کاربران مجاز به دیدن این دستگاه</div>
+      {% if authorized_users %}
+        <div>{% for u in authorized_users %}<a class="tag tag-accent plain" href="{% url 'inventory:user_update' u.pk %}">{{ u.get_full_name|default:u.username }}</a> {% endfor %}</div>
+      {% else %}<div class="sub">هیچ کاربر عادی‌ای دسترسی ندارد؛ فقط ادمین‌ها.</div>{% endif %}
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'inventory:labels' %}?asset={{ asset.pk }}">چاپ برچسب</a>
+        <form method="post" action="{% url 'inventory:qr_regenerate' asset.pk %}" onsubmit="return confirm('QR فعلی برای همیشه بی‌اعتبار می‌شود و برچسب چاپ‌شده دیگر کار نمی‌کند. ادامه می‌دهید؟')">{% csrf_token %}
+          <button class="btn btn-outline-danger btn-sm" type="submit">صدور مجدد QR</button></form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="panel-head"><h2>رابط‌های شبکه</h2>{% if perms.inventory.change_asset %}<a href="{% url 'inventory:asset_update' asset.pk %}" class="hint">افزودن یا ویرایش</a>{% endif %}</div>
+  {% if interfaces %}
+  <div class="table-wrap">
+  <table class="data-table stack">
+    <thead><tr><th>رابط</th><th>IP</th><th>MAC</th><th>ماسک / Gateway</th><th>منبع و زمان مشاهده</th></tr></thead>
+    <tbody>
+    {% for nic in interfaces %}
+      <tr>
+        <td class="cell-title primary">{{ nic.name }} {% if nic.is_primary %}<span class="tag tag-accent plain">اصلی</span>{% endif %}</td>
+        <td data-label="IP" class="ltr-cell">{{ nic.ip_address|default:"—" }}
+          <div class="sub" style="direction:rtl">{{ nic.get_ip_assignment_display }}</div>
+          {% for other in nic.ip_conflicts %}<div style="direction:rtl"><span class="tag tag-warn plain">IP مشترک با <a href="{% url 'inventory:asset_detail' other.asset_id %}">{{ other.asset.name }}</a></span></div>{% endfor %}
+        </td>
+        <td data-label="MAC" class="ltr-cell">{{ nic.mac_address|default:"—" }}
+          {% for other in nic.mac_matches %}<div style="direction:rtl"><span class="tag tag-accent plain">MAC روی <a href="{% url 'inventory:asset_detail' other.asset_id %}">{{ other.asset.name }}</a> هم ثبت شده</span></div>{% endfor %}
+        </td>
+        <td data-label="ماسک / Gateway" class="ltr-cell">{{ nic.subnet_mask|default:"—" }}<div class="sub">{{ nic.gateway|default:"—" }}</div></td>
+        <td data-label="منبع و مشاهده" class="sub">{{ nic.get_source_display }}{% if nic.last_seen_at %}<br>{{ nic.last_seen_at|jdatetime }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty"><strong>رابط شبکه‌ای ثبت نشده است</strong>
+    {% if perms.inventory.change_asset %}<a class="btn btn-outline-secondary btn-sm mt-2" href="{% url 'inventory:asset_update' asset.pk %}">افزودن رابط شبکه</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>سابقه بررسی</h2>{% if perms.inventory.add_verification %}<a href="{% url 'inventory:verification_create' asset.pk %}" class="hint">ثبت بررسی جدید</a>{% endif %}</div>
+  {% if verifications %}
+  <ul class="timeline">
+    {% for v in verifications %}
+    <li class="{{ v.outcome_tone }}">
+      <span class="tl-actions">
+        {% if perms.inventory.change_verification %}<a href="{% url 'inventory:verification_update' v.pk %}">ویرایش</a>{% endif %}
+        {% if perms.inventory.delete_verification %}<a href="{% url 'inventory:verification_delete' v.pk %}" class="text-danger">حذف</a>{% endif %}
+      </span>
+      <span class="tag tag-{{ v.outcome_tone }}">{{ v.get_outcome_display }}</span>
+      <span class="when">{{ v.verified_at|jdatetime }} · {{ v.get_method_display }} · {{ v.verified_by|default:"—" }}</span>
+      {% if v.notes %}<p class="note">{{ v.notes }}</p>{% endif %}
+      {% if v.evidence_reference %}<div class="sub ltr-cell" style="text-align:right">{{ v.evidence_reference }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><strong>این دستگاه هنوز بررسی نشده است</strong>
+    {% if perms.inventory.add_verification %}<a class="btn btn-primary btn-sm mt-2" href="{% url 'inventory:verification_create' asset.pk %}">ثبت اولین بررسی</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <details class="history">
+    <summary>تاریخچه تغییرات اطلاعات دستگاه</summary>
+    <div class="table-wrap">
+    <table class="data-table"><tbody>
+      {% for h in history %}
+      <tr>
+        <td>{% if h.history_type == "+" %}ثبت{% elif h.history_type == "~" %}ویرایش{% else %}حذف{% endif %}</td>
+        <td class="sub">{{ h.history_user|default:"—" }}</td>
+        <td class="sub">{{ h.history_date|jdatetime }}</td>
+      </tr>
+      {% endfor %}
+    </tbody></table>
+    </div>
+  </details>
+</div>
+{% endblock %}

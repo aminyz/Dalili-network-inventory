@@ -2,7 +2,7 @@ from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
 from .forms import BaseInterfaceFormSet
-from .models import Asset, Branch, NetworkInterface, Verification
+from .models import Asset, Branch, NetworkInterface, SecurityEvent, UserProfile, Verification
 
 
 @admin.register(Branch)
@@ -28,6 +28,7 @@ class AssetAdmin(SimpleHistoryAdmin):
                      "interfaces__ip_address", "interfaces__mac_address")
     list_select_related = ("branch",)
     inlines = [NetworkInterfaceInline]
+    filter_horizontal = ("authorized_users",)
 
 
 @admin.register(NetworkInterface)
@@ -50,3 +51,21 @@ class VerificationAdmin(SimpleHistoryAdmin):
         if not change and not obj.verified_by:
             obj.verified_by = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(SecurityEvent)
+class SecurityEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "kind", "actor", "subject", "asset", "ip_address")
+    list_filter = ("kind",)
+    readonly_fields = [f.name for f in SecurityEvent._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "must_change_password")

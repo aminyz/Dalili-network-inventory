@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load qr %}
+{% block title %}برچسب‌های QR{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <h1>برچسب‌های QR</h1>
+  {% if labels %}<div class="actions"><button type="button" class="btn btn-primary" onclick="window.print()">چاپ برچسب‌ها</button></div>{% endif %}
+</div>
+
+{% if base_is_local %}
+<div class="alert alert-warning no-print">
+  آدرس پایه فعلی <strong class="ltr-inline">{{ base_url }}</strong> فقط روی همین کامپیوتر کار می‌کند. <strong>قبل از چاپ</strong>،
+  آدرس نهایی و ثابت سرور را در تنظیمات (<span class="ltr-inline">SITE_BASE_URL</span>) بگذارید؛ وگرنه برچسب‌های چاپ‌شده بی‌اثر می‌شوند.
+</div>
+{% else %}
+<div class="note-box no-print">آدرسی که در QR چاپ می‌شود: <strong class="ltr-inline">{{ base_url }}</strong>. اگر این آدرس بعداً عوض شود، همه برچسب‌ها باید دوباره چاپ شوند.</div>
+{% endif %}
+
+<form method="get" class="filters no-print">
+  <select name="branch" class="form-select">
+    <option value="">انتخاب شعبه…</option>
+    {% for b in branches %}<option value="{{ b.pk }}" {% if f_branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+  </select>
+  <select name="size" class="form-select">
+    {% for value, label in sizes.items %}<option value="{{ value }}" {% if size == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-outline-secondary" type="submit">نمایش برچسب‌ها</button>
+  <a href="?all=1&size={{ size }}">همه دستگاه‌ها</a>
+</form>
+
+{% if labels %}
+<div class="label-sheet size-{{ size }}">
+  {% for item in labels %}
+  <div class="qr-label">
+    <div class="qr-code">{% qr_svg item.url %}</div>
+    <div class="qr-text">
+      <strong>{{ item.asset.name }}</strong>
+      <span>{{ item.asset.branch.name }}</span>
+      {% if item.asset.asset_tag %}<span class="ltr-inline">{{ item.asset.asset_tag }}</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% elif selected %}
+<div class="panel"><div class="empty"><strong>دستگاهی برای چاپ پیدا نشد</strong></div></div>
+{% else %}
+<div class="panel"><div class="empty"><strong>یک شعبه را انتخاب کنید</strong>یا «همه دستگاه‌ها» را بزنید تا برچسب‌ها ساخته شوند.</div></div>
+{% endif %}
+{% endblock %}

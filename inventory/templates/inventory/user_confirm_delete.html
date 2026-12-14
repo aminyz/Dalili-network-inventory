@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}حذف {{ target.username }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:user_list' %}">کاربران و دسترسی</a></div>
+<div class="page-head"><h1>حذف حساب «{{ target.username }}»</h1></div>
+<div class="panel panel-pad form-page">
+  <p>حساب «{{ target.get_full_name }}» برای همیشه حذف می‌شود و دیگر نمی‌تواند وارد شود. دستگاه‌ها و سابقه بررسی‌ها دست نمی‌خورند.
+    اگر فقط می‌خواهید موقتاً دسترسی‌اش قطع شود، به‌جای حذف آن را «غیرفعال» کنید.</p>
+  <form method="post" class="d-flex gap-2">{% csrf_token %}
+    <button type="submit" class="btn btn-danger">حذف حساب</button>
+    <a class="btn btn-outline-secondary" href="{% url 'inventory:user_list' %}">انصراف</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}{{ asset.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:my_devices' %}">دستگاه‌های من</a></div>
+{% with nic=asset.primary_interface %}
+<div class="page-head"><h1>{{ asset.name }} <span class="tag tag-accent plain">{{ asset.get_asset_type_display }}</span></h1></div>
+<div class="panel">
+  <dl class="facts">
+    <div class="fact"><dt>شعبه</dt><dd>{{ asset.branch.name }}</dd></div>
+    <div class="fact"><dt>سازنده / مدل</dt><dd>{% if asset.manufacturer or asset.model %}{{ asset.manufacturer }} {{ asset.model }}{% else %}—{% endif %}</dd></div>
+    <div class="fact"><dt>Hostname</dt><dd class="ltr">{{ asset.hostname|default:"—" }}</dd></div>
+    <div class="fact"><dt>آدرس IP</dt><dd class="ltr">{{ nic.ip_address|default:"—" }}</dd></div>
+    <div class="fact"><dt>سیستم‌عامل</dt><dd class="ltr">{{ asset.os|default:"—" }}</dd></div>
+    <div class="fact"><dt>محل قرارگیری</dt><dd>{{ asset.location|default:"—" }}</dd></div>
+    <div class="fact"><dt>Asset Tag</dt><dd class="ltr">{{ asset.asset_tag|default:"—" }}</dd></div>
+    <div class="fact"><dt>آخرین بازدید تمیزکاری</dt><dd>{% if asset.last_cleaned_at %}{{ asset.last_cleaned_at|jdate_long }}{% else %}ثبت نشده{% endif %}</dd></div>
+    <div class="fact"><dt>آخرین تعویض سیستم‌عامل</dt><dd>{% if asset.os_installed_at %}{{ asset.os_installed_at|jdate_long }}{% else %}ثبت نشده{% endif %}</dd></div>
+  </dl>
+</div>
+{% endwith %}
+{% endblock %}

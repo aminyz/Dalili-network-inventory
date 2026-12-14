@@ -1,0 +1,60 @@
+// میان‌بر «/» برای رفتن به جست‌وجوی سراسری
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") document.body.classList.remove("nav-open");
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = (event.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select" || event.target.isContentEditable) return;
+  const box = document.getElementById("global-search");
+  if (box) { event.preventDefault(); box.focus(); box.select(); }
+});
+
+// منوی کشویی موبایل
+(function () {
+  const toggle = document.getElementById("nav-toggle");
+  if (!toggle) return;
+  toggle.addEventListener("click", function () { document.body.classList.toggle("nav-open"); });
+  document.getElementById("scrim").addEventListener("click", function () { document.body.classList.remove("nav-open"); });
+  document.getElementById("sidebar").addEventListener("click", function (event) {
+    if (event.target.closest("a")) document.body.classList.remove("nav-open");
+  });
+})();
+
+// انتخابگر تاریخ شمسی (تاریخ و ساعت؛ inputهایی که data-jdp-only-date دارند فقط تاریخ)
+if (window.jalaliDatepicker) {
+  jalaliDatepicker.startWatch({
+    time: true,
+    hasSecond: false,
+    persianDigits: false,
+    maxDate: "attr",
+    zIndex: 2000,
+    showCloseBtn: true,
+    // فقط روی صفحه لمسی کیبورد باز نشود؛ روی دسکتاپ می‌شود تاریخ را تایپ کرد
+    autoReadOnlyInput: window.matchMedia("(pointer: coarse)").matches,
+  });
+}
+
+// فرم‌ست رابط‌های شبکه: افزودن و حذف ردیف
+(function () {
+  const list = document.getElementById("iface-list");
+  if (!list) return;
+  const total = document.getElementById("id_interfaces-TOTAL_FORMS");
+  const template = document.getElementById("iface-empty");
+
+  document.getElementById("add-iface").addEventListener("click", function () {
+    const index = parseInt(total.value, 10);
+    list.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__prefix__", index));
+    total.value = index + 1;
+    const card = list.lastElementChild;
+    const first = card.querySelector("input[type=text]");
+    if (first) first.focus();
+  });
+
+  list.addEventListener("click", function (event) {
+    const button = event.target.closest("[data-remove-iface]");
+    if (!button) return;
+    const card = button.closest("[data-iface]");
+    const flag = card.querySelector("input[type=checkbox][name$='-DELETE']");
+    if (flag) flag.checked = true;
+    card.hidden = true;
+  });
+})();

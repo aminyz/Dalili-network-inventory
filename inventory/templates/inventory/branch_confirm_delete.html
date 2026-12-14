@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block title %}حذف {{ object.name }}{% endblock %}
 {% block content %}
+<div class="crumbs"><a href="{% url 'inventory:branch_list' %}">شعب</a> / <a href="{% url 'inventory:branch_detail' object.pk %}">{{ object.name }}</a></div>
 <div class="page-head"><h1>حذف شعبه «{{ object.name }}»</h1></div>
-<div class="panel panel-pad form-wrap">
+<div class="panel panel-pad form-page">
   {% if asset_count %}
-    <p class="mb-3">این شعبه <strong>{{ asset_count }}</strong> دارایی ثبت‌شده دارد و تا وقتی دارایی دارد حذف نمی‌شود.
+    <p>این شعبه <strong>{{ asset_count }}</strong> دارایی ثبت‌شده دارد و تا وقتی دارایی دارد حذف نمی‌شود.
       ابتدا دارایی‌ها را حذف کنید یا به شعبه دیگری منتقل کنید. اگر فقط نمی‌خواهید شعبه استفاده شود، آن را «غیرفعال» کنید.</p>
     <a class="btn btn-outline-secondary" href="{% url 'inventory:branch_detail' object.pk %}">بازگشت</a>
   {% else %}
-    <p class="mb-3">شعبه «{{ object.name }}» برای همیشه حذف می‌شود. این کار برگشت‌پذیر نیست (فقط ردپای آن در تاریخچه تغییرات می‌ماند).</p>
-    <form method="post" class="d-flex gap-2">
-      {% csrf_token %}
+    <p>شعبه «{{ object.name }}» برای همیشه حذف می‌شود. این کار برگشت‌پذیر نیست؛ فقط ردپای آن در تاریخچه تغییرات می‌ماند.</p>
+    <form method="post" class="d-flex gap-2">{% csrf_token %}
       <button type="submit" class="btn btn-danger">حذف شعبه</button>
       <a class="btn btn-outline-secondary" href="{% url 'inventory:branch_detail' object.pk %}">انصراف</a>
     </form>

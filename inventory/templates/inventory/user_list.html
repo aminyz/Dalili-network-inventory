@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}کاربران و دسترسی{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>کاربران و دسترسی</h1>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'inventory:user_create' %}">کاربر جدید</a></div>
+</div>
+<div class="note-box">فقط ادمین‌های اصلی IT می‌توانند کاربر بسازند. کاربران این فهرست فقط به دستگاه‌هایی که برایشان تعیین می‌کنید دسترسی دارند و هیچ بخش دیگری را نمی‌بینند.</div>
+<div class="panel">
+  {% if users %}
+  <div class="table-wrap">
+  <table class="data-table stack">
+    <thead><tr><th>کاربر</th><th>نام کاربری</th><th>دستگاه‌های مجاز</th><th>آخرین ورود</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td class="cell-title"><span class="primary">{{ u.get_full_name|default:"—" }}</span></td>
+        <td data-label="نام کاربری" class="ltr-cell">{{ u.username }}</td>
+        <td data-label="دستگاه‌های مجاز" class="num">{{ u.device_count|fa }}</td>
+        <td data-label="آخرین ورود">{% if u.last_login %}{{ u.last_login|jdatetime }}{% else %}<span class="sub">هنوز وارد نشده</span>{% endif %}</td>
+        <td data-label="وضعیت">
+          {% if u.is_active %}<span class="tag tag-ok">فعال</span>{% else %}<span class="tag tag-danger">غیرفعال</span>{% endif %}
+          {% if u.profile.must_change_password %}<span class="tag tag-warn plain">رمز موقت</span>{% endif %}
+        </td>
+        <td class="row-actions">
+          <a href="{% url 'inventory:user_update' u.pk %}">ویرایش</a>
+          <a href="{% url 'inventory:user_password' u.pk %}">بازنشانی رمز</a>
+          <form method="post" action="{% url 'inventory:user_toggle' u.pk %}">{% csrf_token %}<button class="btn btn-link p-0" type="submit">{% if u.is_active %}غیرفعال کردن{% else %}فعال کردن{% endif %}</button></form>
+          <a class="text-danger" href="{% url 'inventory:user_delete' u.pk %}">حذف</a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty"><strong>هنوز کاربری تعریف نشده است</strong>
+    <a class="btn btn-primary mt-3" href="{% url 'inventory:user_create' %}">ساخت اولین کاربر</a></div>
+  {% endif %}
+</div>
+{% endblock %}

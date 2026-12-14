@@ -1,51 +1,77 @@
 {% extends "base.html" %}
+{% load jalali %}
 {% block title %}داشبورد{% endblock %}
 {% block content %}
-<div class="page-head"><h1>داشبورد</h1></div>
-
-<div class="stat-row">
-  <div class="stat">
-    <div class="stat-label">شعب فعال</div>
-    <div class="stat-value">{{ branch_active }}</div>
-    <div class="stat-sub">از {{ branch_total }} شعبه ثبت‌شده</div>
-  </div>
-  <div class="stat">
-    <div class="stat-label">کل دارایی‌ها</div>
-    <div class="stat-value">{{ asset_total }}</div>
-    <div class="stat-sub">در همه شعب</div>
-  </div>
-  <div class="stat">
-    <div class="stat-label">دارایی‌های فعال</div>
-    <div class="stat-value">{{ asset_active }}</div>
-    <div class="stat-sub">وضعیت «فعال»</div>
-  </div>
-  <div class="stat">
-    <div class="stat-label">نیازمند بررسی</div>
-    <div class="stat-value">—</div>
-    <div class="stat-sub">با ثبت بررسی‌ها فعال می‌شود</div>
+<div class="page-head">
+  <h1>داشبورد</h1>
+  <div class="actions">
+    {% if perms.inventory.add_asset %}<a class="btn btn-primary" href="{% url 'inventory:asset_create' %}">ثبت دارایی جدید</a>{% endif %}
   </div>
 </div>
 
 {% if perms.inventory.view_asset %}
-<h2 class="section-title">آخرین تغییرات دارایی‌ها</h2>
+<div class="stat-row">
+  <a class="stat {% if review_total %}attention{% else %}clear{% endif %}" href="{% url 'inventory:asset_list' %}?review=1">
+    <div class="stat-label">نیازمند بررسی</div>
+    <div class="stat-value">{{ review_total|fa }}</div>
+    <div class="stat-sub">{% if review_total %}برای دیدن فهرست کلیک کنید{% else %}همه‌چیز به‌روز است{% endif %}</div>
+  </a>
+  <a class="stat" href="{% url 'inventory:asset_list' %}">
+    <div class="stat-label">کل دارایی‌ها</div>
+    <div class="stat-value">{{ asset_total|fa }}</div>
+    <div class="stat-sub">{{ asset_active|fa }} دارایی فعال</div>
+  </a>
+  <a class="stat" href="{% url 'inventory:branch_list' %}">
+    <div class="stat-label">شعب فعال</div>
+    <div class="stat-value">{{ branch_active|fa }}</div>
+    <div class="stat-sub">&nbsp;</div>
+  </a>
+</div>
+
 <div class="panel">
-  {% if recent_changes %}
-  <table class="data-table">
-    <thead><tr><th>زمان</th><th>کاربر</th><th>تغییر</th><th>دارایی</th></tr></thead>
+  <div class="panel-head"><h2>وضعیت شعب</h2></div>
+  {% if branch_rows %}
+  <div class="table-wrap">
+  <table class="data-table stack">
+    <thead><tr><th>شعبه</th><th>تعداد دارایی</th><th>نیازمند بررسی</th></tr></thead>
     <tbody>
-    {% for h in recent_changes %}
+    {% for branch in branch_rows %}
       <tr>
-        <td class="ltr-cell">{{ h.history_date|date:"Y-m-d H:i" }}</td>
-        <td>{{ h.history_user|default:"—" }}</td>
-        <td>{% if h.history_type == "+" %}ثبت{% elif h.history_type == "~" %}ویرایش{% else %}حذف{% endif %}</td>
-        <td>{{ h.name }}</td>
+        <td class="cell-title"><a class="primary" href="{% url 'inventory:branch_detail' branch.pk %}">{{ branch.name }}</a> <span class="sub">{{ branch.city }}</span></td>
+        <td data-label="تعداد دارایی" class="num">{{ branch.asset_count|fa }}</td>
+        <td data-label="نیازمند بررسی">{% if branch.review_count %}<a href="{% url 'inventory:asset_list' %}?branch={{ branch.pk }}&review=1"><span class="tag tag-warn">{{ branch.review_count|fa }} دستگاه</span></a>{% elif branch.asset_count %}<span class="tag tag-ok">به‌روز</span>{% else %}<span class="sub">—</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
-  <div class="empty">هنوز تغییری ثبت نشده است. اولین شعبه را بسازید و سپس دارایی‌هایش را اضافه کنید.</div>
+  <div class="empty"><strong>هنوز شعبه‌ای ثبت نشده است</strong>
+    {% if perms.inventory.add_branch %}<a class="btn btn-primary mt-2" href="{% url 'inventory:branch_create' %}">ثبت اولین شعبه</a>{% endif %}
+  </div>
   {% endif %}
 </div>
+
+{% if recent_changes %}
+<div class="panel">
+  <div class="panel-head"><h2>آخرین تغییرات</h2></div>
+  <div class="table-wrap">
+  <table class="data-table">
+    <tbody>
+    {% for h in recent_changes %}
+      <tr>
+        <td>{% if h.history_type == "+" %}<span class="tag tag-ok plain">ثبت</span>{% elif h.history_type == "~" %}<span class="tag tag-accent plain">ویرایش</span>{% else %}<span class="tag tag-danger plain">حذف</span>{% endif %}</td>
+        <td>{{ h.name }}</td>
+        <td class="sub">{{ h.history_user|default:"—" }}</td>
+        <td class="sub">{{ h.history_date|jdatetime }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+{% else %}
+<div class="panel"><div class="empty">برای این کاربر دسترسی مشاهده اطلاعات تعریف نشده است.</div></div>
 {% endif %}
 {% endblock %}

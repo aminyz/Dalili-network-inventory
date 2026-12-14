@@ -1,10 +1,20 @@
+# محیط و اسرار
 .venv/
-__pycache__/
-*.pyc
+.env
+*.log
+
+# داده واقعی سازمان؛ هرگز در گیت نگذارید
 db.sqlite3
 db.sqlite3-journal
-.env
+backups/
+data/
+assets_from_*.csv
+*.nmap
+*.gnmap
+
+# پایتون و ابزارها
+__pycache__/
+*.pyc
 staticfiles/
 .idea/
-backups/
-*.log
+.vscode/

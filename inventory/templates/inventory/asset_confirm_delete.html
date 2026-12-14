@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}حذف {{ asset.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:asset_list' %}">دارایی‌ها</a> / <a href="{% url 'inventory:asset_detail' asset.pk %}">{{ asset.name }}</a></div>
+<div class="page-head"><h1>حذف «{{ asset.name }}»</h1></div>
+<div class="panel panel-pad form-page">
+  <p>این دارایی برای همیشه حذف می‌شود، همراه با
+    <strong>{{ interface_count }}</strong> رابط شبکه و <strong>{{ verification_count }}</strong> سابقه بررسی آن.
+    این کار برگشت‌پذیر نیست؛ فقط ردپای آن در تاریخچه تغییرات می‌ماند.
+    اگر دستگاه فقط دیگر استفاده نمی‌شود، بهتر است وضعیتش را «کنار گذاشته‌شده» کنید.</p>
+  <form method="post" class="d-flex gap-2">{% csrf_token %}
+    <button type="submit" class="btn btn-danger">حذف دارایی</button>
+    <a class="btn btn-outline-secondary" href="{% url 'inventory:asset_detail' asset.pk %}">انصراف</a>
+  </form>
+</div>
+{% endblock %}

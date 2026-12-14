@@ -1,0 +1,35 @@
+{% load jalali %}
+<div class="table-wrap">
+<table class="data-table stack">
+  <thead>
+    <tr>
+      <th>دستگاه</th><th>نوع</th>{% if not hide_branch %}<th>شعبه</th>{% endif %}
+      <th>IP اصلی</th><th>MAC اصلی</th><th>وضعیت</th><th>آخرین بررسی</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for asset in assets %}
+    {% with nic=asset.primary_interface %}
+    <tr>
+      <td class="cell-title">
+        <a class="primary" href="{% url 'inventory:asset_detail' asset.pk %}">{{ asset.name }}</a>
+        {% if asset.hostname %}<div class="sub ltr-cell" style="text-align:right">{{ asset.hostname }}</div>{% endif %}
+      </td>
+      <td data-label="نوع">{{ asset.get_asset_type_display }}</td>
+      {% if not hide_branch %}<td data-label="شعبه"><a href="{% url 'inventory:branch_detail' asset.branch_id %}">{{ asset.branch.name }}</a></td>{% endif %}
+      <td data-label="IP اصلی" class="ltr-cell">{{ nic.ip_address|default:"—" }}</td>
+      <td data-label="MAC اصلی" class="ltr-cell hide-sm">{{ nic.mac_address|default:"—" }}</td>
+      <td data-label="وضعیت"><span class="tag tag-{{ asset.status_tone }}">{{ asset.get_status_display }}</span></td>
+      <td data-label="آخرین بررسی">
+        {% if asset.needs_review %}
+          <span class="tag tag-warn">{% if asset.last_verified_at %}نیازمند بررسی{% else %}بررسی نشده{% endif %}</span>
+        {% elif asset.last_verified_at %}
+          <span class="sub">{{ asset.last_verified_at|jdate }}</span>
+        {% else %}<span class="sub">—</span>{% endif %}
+      </td>
+    </tr>
+    {% endwith %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>

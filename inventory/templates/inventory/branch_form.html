@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{% if object %}ویرایش {{ object.name }}{% else %}شعبه جدید{% endif %}{% endblock %}
 {% block content %}
+<div class="crumbs"><a href="{% url 'inventory:branch_list' %}">شعب</a></div>
 <div class="page-head"><h1>{% if object %}ویرایش شعبه «{{ object.name }}»{% else %}شعبه جدید{% endif %}</h1></div>
-<form method="post" class="panel panel-pad form-wrap" novalidate>
+<form method="post" class="form-page" novalidate>
   {% csrf_token %}
-  {% include "includes/form_fields.html" %}
+  <div class="panel">{% include "includes/form_fields.html" %}</div>
   <div class="d-flex gap-2">
     <button type="submit" class="btn btn-primary">{% if object %}ذخیره تغییرات{% else %}ثبت شعبه{% endif %}</button>
     <a class="btn btn-outline-secondary" href="{% if object %}{% url 'inventory:branch_detail' object.pk %}{% else %}{% url 'inventory:branch_list' %}{% endif %}">انصراف</a>

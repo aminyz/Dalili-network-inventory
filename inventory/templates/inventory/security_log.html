@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}گزارش امنیتی{% endblock %}
+{% block content %}
+<div class="page-head"><h1>گزارش امنیتی</h1></div>
+<form method="get" class="filters">
+  <select name="kind" class="form-select" onchange="this.form.submit()">
+    <option value="">همه رویدادها</option>
+    {% for value, label in kinds %}<option value="{{ value }}" {% if f_kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% if f_kind %}<a href="{% url 'inventory:security_log' %}">پاک کردن فیلتر</a>{% endif %}
+  <span class="result-count">{{ page_obj.paginator.count|fa }} رویداد</span>
+</form>
+<div class="panel">
+  {% if events %}
+  <div class="table-wrap">
+  <table class="data-table stack">
+    <thead><tr><th>زمان</th><th>رویداد</th><th>انجام‌دهنده</th><th>کاربر مربوط</th><th>دستگاه</th><th>توضیح</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr>
+        <td class="cell-title">{{ e.created_at|jdatetime }}</td>
+        <td data-label="رویداد"><span class="tag {% if e.kind == 'login_failed' or e.kind == 'login_locked' or e.kind == 'qr_denied' %}tag-danger{% elif e.kind == 'login_ok' or e.kind == 'qr_granted' %}tag-ok{% else %}tag-accent plain{% endif %}">{{ e.get_kind_display }}</span></td>
+        <td data-label="انجام‌دهنده">{{ e.actor.username|default:"—" }}</td>
+        <td data-label="کاربر مربوط">{{ e.subject.username|default:"—" }}</td>
+        <td data-label="دستگاه">{% if e.asset_id %}<a href="{% url 'inventory:asset_detail' e.asset_id %}">{{ e.asset.name }}</a>{% else %}—{% endif %}</td>
+        <td data-label="توضیح" class="sub">{{ e.detail|default:"" }}</td>
+        <td data-label="IP" class="ltr-cell sub">{{ e.ip_address|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<div class="empty"><strong>رویدادی ثبت نشده است</strong></div>{% endif %}
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

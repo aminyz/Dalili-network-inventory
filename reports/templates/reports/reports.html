@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}گزارش‌ها{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>گزارش‌ها</h1>
+  <div class="actions">
+    <a class="btn btn-primary" href="{% url 'reports:export_assets' %}">خروجی دارایی‌ها (CSV)</a>
+    <a class="btn btn-outline-secondary" href="{% url 'reports:export_interfaces' %}">خروجی رابط‌های شبکه (CSV)</a>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>تجهیزات هر شعبه به تفکیک نوع</h2><span class="hint">جمع کل: {{ grand_total|fa }}</span></div>
+  {% if matrix_rows %}
+  <div class="table-wrap">
+  <table class="data-table matrix">
+    <thead><tr><th>شعبه</th>{% for h in type_headers %}<th class="num">{{ h }}</th>{% endfor %}<th class="num">جمع</th></tr></thead>
+    <tbody>
+    {% for row in matrix_rows %}
+      <tr>
+        <td class="primary">{{ row.branch }}</td>
+        {% for c in row.cells %}<td class="num">{% if c %}{{ c|fa }}{% else %}<span class="sub">·</span>{% endif %}</td>{% endfor %}
+        <td class="num primary">{{ row.total|fa }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td>جمع</td>{% for t in type_totals %}<td class="num">{{ t|fa }}</td>{% endfor %}<td class="num">{{ grand_total|fa }}</td></tr></tfoot>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty"><strong>هنوز دارایی‌ای ثبت نشده است</strong></div>
+  {% endif %}
+</div>
+
+<div class="report-cols">
+  <div class="panel">
+    <div class="panel-head"><h2>وضعیت دارایی‌ها</h2></div>
+    {% if status_rows %}
+    <table class="data-table">
+      <tbody>{% for row in status_rows %}<tr><td>{{ row.label }}</td><td class="num">{{ row.total|fa }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<div class="empty">—</div>{% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>نیازمند بررسی ({{ review_total|fa }})</h2>{% if review_total %}<a class="hint" href="{% url 'inventory:asset_list' %}?review=1">همه را ببینید</a>{% endif %}</div>
+    {% if review_rows %}
+    <table class="data-table">
+      <tbody>
+      {% for a in review_rows %}
+        <tr>
+          <td><a class="primary" href="{% url 'inventory:asset_detail' a.pk %}">{{ a.name }}</a> <span class="sub">{{ a.branch.name }}</span></td>
+          <td class="sub">{% if a.last_verified_at %}{{ a.last_verified_at|jago }}{% else %}بررسی نشده{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty"><strong>همه‌چیز به‌روز است</strong></div>{% endif %}
+  </div>
+</div>
+<p class="sub mt-2">فایل CSV با Excel باز می‌شود و تاریخ‌ها در آن شمسی هستند.</p>
+{% endblock %}

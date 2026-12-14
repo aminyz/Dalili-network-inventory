@@ -1,9 +1,12 @@
 {% extends "base.html" %}
+{% load jalali %}
 {% block title %}{{ branch.name }}{% endblock %}
 {% block content %}
+<div class="crumbs"><a href="{% url 'inventory:branch_list' %}">شعب</a></div>
 <div class="page-head">
   <h1>{{ branch.name }} <span class="tag {% if branch.is_active %}tag-ok{% endif %}">{% if branch.is_active %}فعال{% else %}غیرفعال{% endif %}</span></h1>
   <div class="actions">
+    {% if perms.inventory.add_asset and branch.is_active %}<a class="btn btn-primary" href="{% url 'inventory:asset_create' %}?branch={{ branch.pk }}">ثبت دارایی در این شعبه</a>{% endif %}
     {% if perms.inventory.change_branch %}
       <a class="btn btn-outline-secondary" href="{% url 'inventory:branch_update' branch.pk %}">ویرایش</a>
       <form method="post" action="{% url 'inventory:branch_toggle' branch.pk %}">{% csrf_token %}
@@ -14,42 +17,21 @@
   </div>
 </div>
 
-<div class="panel panel-pad mb-4">
-  <dl class="info-list">
-    <dt>کد شعبه</dt><dd class="ltr-cell" style="text-align:right">{{ branch.code }}</dd>
-    <dt>شهر</dt><dd>{{ branch.city }}</dd>
-    <dt>آدرس</dt><dd>{{ branch.address|default:"—" }}</dd>
-    <dt>توضیحات</dt><dd>{{ branch.notes|default:"—"|linebreaksbr }}</dd>
+<div class="panel">
+  <dl class="facts">
+    {% if branch.code %}<div class="fact"><dt>کد شعبه</dt><dd class="ltr">{{ branch.code }}</dd></div>{% endif %}
+    <div class="fact"><dt>شهر</dt><dd>{{ branch.city }}</dd></div>
+    <div class="fact"><dt>آدرس</dt><dd>{{ branch.address|default:"—" }}</dd></div>
+    {% if branch.notes %}<div class="fact wide"><dt>توضیحات</dt><dd>{{ branch.notes|linebreaksbr }}</dd></div>{% endif %}
   </dl>
 </div>
 
-<div class="page-head">
-  <h2 class="section-title m-0">تجهیزات این شعبه ({{ assets|length }})</h2>
-  <div class="actions">
-    {% if perms.inventory.add_asset and branch.is_active %}<a class="btn btn-primary btn-sm" href="{% url 'admin:inventory_asset_add' %}?branch={{ branch.pk }}">ثبت دارایی (ادمین)</a>{% endif %}
-  </div>
-</div>
 <div class="panel">
+  <div class="panel-head"><h2>تجهیزات این شعبه ({{ assets|length|fa }})</h2></div>
   {% if assets %}
-  <table class="data-table">
-    <thead><tr><th>نام</th><th>نوع</th><th>وضعیت</th><th>IP اصلی</th><th>MAC اصلی</th><th>محل</th></tr></thead>
-    <tbody>
-    {% for asset in assets %}
-      {% with nic=asset.primary_interface %}
-      <tr>
-        <td>{% if perms.inventory.change_asset %}<a href="{% url 'admin:inventory_asset_change' asset.pk %}">{{ asset.name }}</a>{% else %}{{ asset.name }}{% endif %}</td>
-        <td>{{ asset.get_asset_type_display }}</td>
-        <td><span class="tag {% if asset.status == 'active' %}tag-ok{% elif asset.status == 'under_repair' %}tag-warn{% endif %}">{{ asset.get_status_display }}</span></td>
-        <td class="ltr-cell">{{ nic.ip_address|default:"—" }}</td>
-        <td class="ltr-cell">{{ nic.mac_address|default:"—" }}</td>
-        <td>{{ asset.location|default:"—" }}</td>
-      </tr>
-      {% endwith %}
-    {% endfor %}
-    </tbody>
-  </table>
+    {% include "inventory/includes/asset_table.html" %}
   {% else %}
-  <div class="empty">برای این شعبه هنوز دارایی‌ای ثبت نشده است.</div>
+    <div class="empty"><strong>برای این شعبه هنوز دارایی‌ای ثبت نشده است</strong></div>
   {% endif %}
 </div>
 {% endblock %}

@@ -1,19 +1,26 @@
 import ipaddress
+import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import BooleanField, Case, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
 from .validators import normalize_mac, validate_subnet_mask
 
 
+def new_qr_token():
+    """توکن تصادفی و غیرقابل حدس برای QR هر دستگاه (۹۶ بیت)."""
+    return secrets.token_urlsafe(12)
+
+
 class Branch(models.Model):
     name = models.CharField("نام شعبه", max_length=100, unique=True)
-    code = models.SlugField("کد شعبه", max_length=20, unique=True,
-                            help_text="حروف انگلیسی، عدد و خط تیره؛ مثل krm-01")
+    code = models.CharField("کد شعبه", max_length=20, blank=True,
+                            help_text="اختیاری؛ هر چیزی که برای شناسایی شعبه مفید است (مثل krm-01)")
     city = models.CharField("شهر", max_length=100)
     address = models.TextField("آدرس", blank=True)
     notes = models.TextField("توضیحات", blank=True)
@@ -27,6 +34,13 @@ class Branch(models.Model):
         ordering = ["name"]
         verbose_name = "شعبه"
         verbose_name_plural = "شعب"
+        constraints = [
+            # کد شعبه اختیاری است؛ فقط وقتی پر باشد یکتا است
+            models.UniqueConstraint(
+                fields=["code"], condition=~Q(code=""), name="uniq_branch_code_when_set",
+                violation_error_message="شعبه دیگری با این کد ثبت شده است.",
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -54,6 +68,31 @@ class AssetStatus(models.TextChoices):
     RETIRED = "retired", "کنار گذاشته‌شده"
 
 
+class AssetQuerySet(models.QuerySet):
+    def with_review_info(self):
+        """آخرین بررسی و «نیازمند بررسی بودن» را روی هر دارایی محاسبه می‌کند.
+
+        یک دارایی فعال «نیازمند بررسی» است اگر: هرگز بررسی نشده، یا نتیجه آخرین
+        بررسی‌اش «تأییدشده» نبوده، یا آخرین بررسی‌اش قدیمی‌تر از REVIEW_INTERVAL_DAYS روز باشد.
+        """
+        days = getattr(settings, "REVIEW_INTERVAL_DAYS", 90)
+        threshold = timezone.now() - timedelta(days=days)
+        latest = Verification.objects.filter(asset=OuterRef("pk")).order_by("-verified_at")
+        return self.annotate(
+            last_verified_at=Subquery(latest.values("verified_at")[:1]),
+            last_outcome=Subquery(latest.values("outcome")[:1]),
+        ).annotate(
+            needs_review=Case(
+                When(status=AssetStatus.ACTIVE, last_verified_at__isnull=True, then=Value(True)),
+                When(status=AssetStatus.ACTIVE, last_verified_at__lt=threshold, then=Value(True)),
+                When(Q(status=AssetStatus.ACTIVE) & ~Q(last_outcome=VerificationOutcome.CONFIRMED),
+                     then=Value(True)),
+                default=Value(False),
+                output_field=BooleanField(),
+            )
+        )
+
+
 class Asset(models.Model):
     # PROTECT: شعبه‌ای که دارایی دارد حذف نمی‌شود (جلوی پاک شدن اشتباهی را می‌گیرد)
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT,
@@ -69,6 +108,16 @@ class Asset(models.Model):
     location = models.CharField("محل قرارگیری", max_length=150, blank=True,
                                 help_text="مثلاً: طبقه ۲، اتاق ۵")
     assigned_to = models.CharField("کاربر / مسئول", max_length=100, blank=True)
+    # دسترسی به اطلاعات دستگاه: فقط ادمین‌ها و کاربرانی که مدیریت صراحتاً تعریف کرده است
+    authorized_users = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="authorized_assets",
+        verbose_name="کاربران مجاز")
+    # توکن QR؛ برای دستگاه‌های قدیمی هنگام اولین نیاز ساخته می‌شود
+    qr_token = models.CharField("توکن QR", max_length=32, unique=True, null=True, blank=True,
+                                editable=False)
+    last_cleaned_at = models.DateField("آخرین بازدید تمیزکاری", null=True, blank=True)
+    os_installed_at = models.DateField("آخرین تعویض سیستم‌عامل", null=True, blank=True,
+                                       help_text="تاریخ آخرین نصب یا نصب مجدد سیستم‌عامل")
     status = models.CharField("وضعیت", max_length=20, choices=AssetStatus.choices,
                               default=AssetStatus.ACTIVE)
     notes = models.TextField("توضیحات", blank=True,
@@ -76,6 +125,7 @@ class Asset(models.Model):
     created_at = models.DateTimeField("تاریخ ایجاد", auto_now_add=True)
     updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
 
+    objects = AssetQuerySet.as_manager()
     history = HistoricalRecords()
 
     class Meta:
@@ -103,6 +153,18 @@ class Asset(models.Model):
     def __str__(self):
         return f"{self.name} ({self.branch})"
 
+    def save(self, *args, **kwargs):
+        if not self.qr_token:
+            self.qr_token = new_qr_token()
+        super().save(*args, **kwargs)
+
+    def ensure_qr_token(self, regenerate=False):
+        """توکن QR را (در صورت نبودن یا درخواست صدور مجدد) می‌سازد و ذخیره می‌کند."""
+        if regenerate or not self.qr_token:
+            self.qr_token = new_qr_token()
+            self.save(update_fields=["qr_token", "updated_at"])
+        return self.qr_token
+
     def clean(self):
         super().clean()
         # روی شعبه غیرفعال دارایی جدید ثبت نمی‌شود (دارایی‌های قبلی همچنان قابل ویرایش‌اند)
@@ -111,6 +173,10 @@ class Asset(models.Model):
                 branch_id=self.branch_id).exists()
             if moved_here:
                 raise ValidationError({"branch": "این شعبه غیرفعال است؛ روی آن دارایی جدید ثبت نمی‌شود."})
+
+    @property
+    def status_tone(self):
+        return {"active": "ok", "under_repair": "warn"}.get(self.status, "muted")
 
     @property
     def primary_interface(self):
@@ -252,6 +318,10 @@ class Verification(models.Model):
     def __str__(self):
         return f"{self.asset.name} - {self.get_outcome_display()} - {self.verified_at:%Y-%m-%d}"
 
+    @property
+    def outcome_tone(self):
+        return {"confirmed": "ok", "discrepancy": "warn", "not_found": "danger"}.get(self.outcome, "muted")
+
     def clean(self):
         super().clean()
         errors = {}
@@ -261,3 +331,47 @@ class Verification(models.Model):
             errors["notes"] = "برای نتیجه «مغایرت» توضیح لازم است."
         if errors:
             raise ValidationError(errors)
+
+
+class UserProfile(models.Model):
+    """اطلاعات امنیتی کاربرانی که مدیریت می‌سازد."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    must_change_password = models.BooleanField("تغییر رمز در اولین ورود", default=False)
+
+    def __str__(self):
+        return f"profile:{self.user_id}"
+
+
+class SecurityEvent(models.Model):
+    """ردپای رویدادهای امنیتی: ورود، اسکن QR و کارهای مدیریتی روی کاربران."""
+
+    class Kind(models.TextChoices):
+        LOGIN_OK = "login_ok", "ورود موفق"
+        LOGIN_FAILED = "login_failed", "ورود ناموفق"
+        LOGIN_LOCKED = "login_locked", "قفل شدن ورود"
+        PASSWORD_CHANGED = "password_changed", "تغییر رمز توسط کاربر"
+        USER_CREATED = "user_created", "ساخت کاربر"
+        USER_UPDATED = "user_updated", "ویرایش کاربر یا دسترسی‌ها"
+        PASSWORD_RESET = "password_reset", "بازنشانی رمز توسط مدیر"
+        USER_ENABLED = "user_enabled", "فعال‌سازی کاربر"
+        USER_DISABLED = "user_disabled", "غیرفعال‌سازی کاربر"
+        USER_DELETED = "user_deleted", "حذف کاربر"
+        QR_GRANTED = "qr_granted", "اسکن QR (مجاز)"
+        QR_DENIED = "qr_denied", "اسکن QR (رد شد)"
+        QR_REGENERATED = "qr_regenerated", "صدور مجدد QR"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices, db_index=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                              blank=True, related_name="+")
+    subject = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                blank=True, related_name="+")
+    asset = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    detail = models.CharField(max_length=200, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "رویداد امنیتی"
+        verbose_name_plural = "رویدادهای امنیتی"

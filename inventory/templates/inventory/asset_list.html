@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}دارایی‌ها{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>دارایی‌ها</h1>
+  <div class="actions">
+    <a class="btn btn-outline-secondary" href="{% url 'reports:export_assets' %}{% if qs %}?{{ qs }}{% endif %}">خروجی CSV</a>
+    {% if perms.inventory.add_asset %}<a class="btn btn-primary" href="{% url 'inventory:asset_create' %}">ثبت دارایی جدید</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="filters">
+  <input id="global-search" type="search" name="q" value="{{ q }}" class="form-control" style="min-width:260px" placeholder="جست‌وجو: نام، IP، MAC، سریال…">
+  <select name="branch" class="form-select" onchange="this.form.submit()">
+    <option value="">همه شعب</option>
+    {% for b in branches %}<option value="{{ b.pk }}" {% if f_branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+  </select>
+  <select name="type" class="form-select" onchange="this.form.submit()">
+    <option value="">همه انواع</option>
+    {% for value, label in type_choices %}<option value="{{ value }}" {% if f_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="status" class="form-select" onchange="this.form.submit()">
+    <option value="">همه وضعیت‌ها</option>
+    {% for value, label in status_choices %}<option value="{{ value }}" {% if f_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <div class="form-check"><input class="form-check-input" type="checkbox" name="review" value="1" id="f-review" {% if f_review %}checked{% endif %} onchange="this.form.submit()"><label class="form-check-label" for="f-review">فقط نیازمند بررسی</label></div>
+  <button class="btn btn-outline-secondary" type="submit">جست‌وجو</button>
+  {% if has_filters %}<a href="{% url 'inventory:asset_list' %}">پاک کردن فیلترها</a>{% endif %}
+  <span class="result-count">{{ page_obj.paginator.count|fa }} دستگاه</span>
+</form>
+
+<div class="panel">
+  {% if assets %}
+    {% include "inventory/includes/asset_table.html" %}
+  {% else %}
+    <div class="empty">
+      {% if has_filters %}<strong>دستگاهی با این جست‌وجو پیدا نشد</strong>عبارت یا فیلترها را تغییر دهید.
+      {% else %}<strong>هنوز دارایی‌ای ثبت نشده است</strong>
+        {% if perms.inventory.add_asset %}<div class="mt-3"><a class="btn btn-primary" href="{% url 'inventory:asset_create' %}">ثبت اولین دارایی</a></div>{% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}
