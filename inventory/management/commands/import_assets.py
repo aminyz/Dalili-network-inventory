@@ -6,7 +6,7 @@
 
 ستون‌های CSV (فقط name لازم است؛ ترتیب مهم نیست):
     branch, name, type, manufacturer, model, serial_number, asset_tag, hostname, os, status,
-    location, assigned_to, ip, mac, subnet_mask, gateway, ip_assignment, source, notes
+    floor, room, location, assigned_to, ip, mac, subnet_mask, gateway, ip_assignment, source, notes
 اگر ستون branch نباشد یا خالی باشد، مقدار --branch استفاده می‌شود (نام یا کد شعبه).
 هر ردیف یک دستگاه با حداکثر یک رابط شبکه است. دستگاهی که در همان شعبه با همان نام وجود دارد رد می‌شود.
 """
@@ -16,8 +16,8 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from inventory.models import (Asset, AssetStatus, AssetType, Branch, InfoSource, IPAssignment,
-                              NetworkInterface)
+from inventory.models import (Asset, AssetStatus, AssetType, Branch, Floor, InfoSource, IPAssignment,
+                              NetworkInterface, Room)
 
 
 def _lookup(choices):
@@ -114,6 +114,10 @@ class Command(BaseCommand):
             hostname=row.get("hostname", ""), os=row.get("os", ""), location=row.get("location", ""),
             assigned_to=row.get("assigned_to", ""), notes=row.get("notes", ""),
         )
+        if row.get("floor"):
+            asset.floor, _ = Floor.objects.get_or_create(branch=branch, name=row["floor"])
+            if row.get("room"):
+                asset.room, _ = Room.objects.get_or_create(floor=asset.floor, name=row["room"])
         asset.full_clean()
         asset.save()
 

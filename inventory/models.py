@@ -46,6 +46,50 @@ class Branch(models.Model):
         return self.name
 
 
+class Floor(models.Model):
+    """طبقه‌ی یک شعبه (برای نمای سلسله‌مراتبی)."""
+
+    branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="floors", verbose_name="شعبه")
+    name = models.CharField("نام طبقه", max_length=60, help_text="مثل همکف، طبقه اول، زیرزمین")
+    level = models.SmallIntegerField("شماره طبقه", default=0,
+                                     help_text="برای ترتیب: زیرزمین ‎-1‎، همکف 0، طبقه اول 1 و ...")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["branch__name", "level", "name"]
+        verbose_name = "طبقه"
+        verbose_name_plural = "طبقه‌ها"
+        constraints = [
+            models.UniqueConstraint(fields=["branch", "name"], name="uniq_floor_name_per_branch",
+                                    violation_error_message="در این شعبه طبقه‌ای با این نام وجود دارد."),
+        ]
+
+    def __str__(self):
+        return f"{self.branch} / {self.name}"
+
+
+class Room(models.Model):
+    floor = models.ForeignKey(Floor, on_delete=models.CASCADE, related_name="rooms", verbose_name="طبقه")
+    name = models.CharField("نام اتاق", max_length=60)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["floor__level", "name"]
+        verbose_name = "اتاق"
+        verbose_name_plural = "اتاق‌ها"
+        constraints = [
+            models.UniqueConstraint(fields=["floor", "name"], name="uniq_room_name_per_floor",
+                                    violation_error_message="در این طبقه اتاقی با این نام وجود دارد."),
+        ]
+
+    def __str__(self):
+        return f"{self.floor.name} / {self.name}"
+
+
 class AssetType(models.TextChoices):
     DESKTOP = "desktop", "Desktop"
     LAPTOP = "laptop", "Laptop"
@@ -97,6 +141,10 @@ class Asset(models.Model):
     # PROTECT: شعبه‌ای که دارایی دارد حذف نمی‌شود (جلوی پاک شدن اشتباهی را می‌گیرد)
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT,
                                related_name="assets", verbose_name="شعبه")
+    floor = models.ForeignKey(Floor, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="assets", verbose_name="طبقه")
+    room = models.ForeignKey(Room, on_delete=models.SET_NULL, null=True, blank=True,
+                             related_name="assets", verbose_name="اتاق")
     name = models.CharField("نام دستگاه", max_length=150)
     asset_type = models.CharField("نوع", max_length=20, choices=AssetType.choices)
     manufacturer = models.CharField("سازنده", max_length=100, blank=True)
@@ -167,6 +215,16 @@ class Asset(models.Model):
 
     def clean(self):
         super().clean()
+        errors = {}
+        if self.room_id:
+            if self.floor_id and self.floor_id != self.room.floor_id:
+                errors["room"] = "این اتاق متعلق به طبقه انتخاب‌شده نیست."
+            elif not self.floor_id:
+                self.floor = self.room.floor  # طبقه از روی اتاق پر می‌شود
+        if self.floor_id and self.branch_id and self.floor.branch_id != self.branch_id:
+            errors["floor"] = "این طبقه متعلق به شعبه انتخاب‌شده نیست."
+        if errors:
+            raise ValidationError(errors)
         # روی شعبه غیرفعال دارایی جدید ثبت نمی‌شود (دارایی‌های قبلی همچنان قابل ویرایش‌اند)
         if self.branch_id and not self.branch.is_active:
             moved_here = self._state.adding or Asset.objects.filter(pk=self.pk).exclude(

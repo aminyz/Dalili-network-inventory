@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}ساختار {{ branch.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'inventory:branch_list' %}">شعب</a> / <a href="{% url 'inventory:branch_detail' branch.pk %}">{{ branch.name }}</a></div>
+<div class="page-head">
+  <h1>ساختار ساختمان · {{ branch.name }}</h1>
+  <div class="actions">
+    <a class="btn btn-outline-secondary" href="{% url 'inventory:map' %}#b={{ branch.pk }}">دیدن در نقشه</a>
+    {% if perms.inventory.add_floor %}<a class="btn btn-primary" href="{% url 'inventory:floor_create' branch.pk %}">طبقه جدید</a>{% endif %}
+  </div>
+</div>
+<div class="note-box">طبقه‌ها و اتاق‌ها برای نقشه سه‌بعدی و پیدا کردن محل دستگاه‌ها هستند. اتاق اختیاری است. حذف طبقه یا اتاق هیچ دستگاهی را حذف نمی‌کند.</div>
+
+{% for floor in floors %}
+<div class="panel">
+  <div class="panel-head">
+    <h2>{{ floor.name }} <span class="sub">(شماره {{ floor.level|fa }})</span></h2>
+    <span class="row-actions">
+      {% if perms.inventory.add_room %}<a href="{% url 'inventory:room_create' floor.pk %}">+ اتاق</a>{% endif %}
+      {% if perms.inventory.change_floor %}<a href="{% url 'inventory:floor_update' floor.pk %}">ویرایش</a>{% endif %}
+      {% if perms.inventory.delete_floor %}<a class="text-danger" href="{% url 'inventory:floor_delete' floor.pk %}">حذف</a>{% endif %}
+    </span>
+  </div>
+  <div class="room-list">
+    {% for room in floor.rooms.all %}
+      <div class="room-chip">
+        <span><strong>{{ room.name }}</strong> <span class="sub">{{ room.assets.all|length|fa }} دستگاه</span></span>
+        <span class="row-actions">
+          {% if perms.inventory.change_room %}<a href="{% url 'inventory:room_update' room.pk %}">ویرایش</a>{% endif %}
+          {% if perms.inventory.delete_room %}<a class="text-danger" href="{% url 'inventory:room_delete' room.pk %}">حذف</a>{% endif %}
+        </span>
+      </div>
+    {% empty %}<span class="sub">اتاقی تعریف نشده؛ دستگاه‌ها بدون اتاق روی این طبقه نمایش داده می‌شوند.</span>{% endfor %}
+  </div>
+</div>
+{% empty %}
+<div class="panel"><div class="empty"><strong>هنوز طبقه‌ای تعریف نشده است</strong>
+  {% if perms.inventory.add_floor %}<a class="btn btn-primary mt-3" href="{% url 'inventory:floor_create' branch.pk %}">ثبت اولین طبقه</a>{% endif %}</div></div>
+{% endfor %}
+{% if unplaced %}<p class="sub">{{ unplaced|fa }} دستگاه این شعبه هنوز طبقه ندارد و در نقشه زیر «بدون طبقه» دیده می‌شود.</p>{% endif %}
+{% endblock %}

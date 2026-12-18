@@ -2,7 +2,8 @@ from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
 from .forms import BaseInterfaceFormSet
-from .models import Asset, Branch, NetworkInterface, SecurityEvent, UserProfile, Verification
+from .models import (Asset, Branch, Floor, NetworkInterface, Room, SecurityEvent, UserProfile,
+                     Verification)
 
 
 @admin.register(Branch)
@@ -69,3 +70,15 @@ class SecurityEventAdmin(admin.ModelAdmin):
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "must_change_password")
+
+
+@admin.register(Floor)
+class FloorAdmin(SimpleHistoryAdmin):
+    list_display = ("name", "branch", "level")
+    list_filter = ("branch",)
+
+
+@admin.register(Room)
+class RoomAdmin(SimpleHistoryAdmin):
+    list_display = ("name", "floor")
+    list_filter = ("floor__branch",)

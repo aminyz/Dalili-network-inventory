@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from . import security
 from .jalali import JalaliDateField, JalaliDateTimeField, format_jdate
-from .models import Asset, Branch, NetworkInterface, SecurityEvent, Verification
+from .models import Asset, Branch, Floor, NetworkInterface, Room, SecurityEvent, Verification
 from .textnorm import latin_digits, normalize_text
 
 
@@ -131,6 +131,19 @@ class BaseInterfaceFormSet(BaseInlineFormSet):
             raise ValidationError("فقط یک رابط شبکه می‌تواند «رابط اصلی» باشد.")
 
 
+class DataAttrSelect(forms.Select):
+    """لیست کشویی که هر گزینه‌اش data-attribute دارد (برای فیلتر طبقه و اتاق بر اساس شعبه، سمت مرورگر)."""
+
+    def __init__(self, *args, option_attrs=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.option_attrs = option_attrs or {}
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        option["attrs"].update(self.option_attrs.get(str(value), {}))
+        return option
+
+
 class AssetForm(PersianTextMixin, BootstrapFormMixin, forms.ModelForm):
     last_cleaned_at = JalaliDateField(label="آخرین بازدید تمیزکاری", required=False)
     os_installed_at = JalaliDateField(
@@ -140,7 +153,7 @@ class AssetForm(PersianTextMixin, BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Asset
         fields = ["branch", "name", "asset_type", "status", "manufacturer", "model",
-                  "serial_number", "asset_tag", "hostname", "os", "location",
+                  "serial_number", "asset_tag", "hostname", "os", "floor", "room", "location",
                   "assigned_to", "last_cleaned_at", "os_installed_at", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
 
@@ -162,6 +175,19 @@ class AssetForm(PersianTextMixin, BootstrapFormMixin, forms.ModelForm):
         self.fields["branch"].queryset = Branch.objects.filter(
             Q(is_active=True) | Q(pk=self.instance.branch_id))
         self.fields["branch"].empty_label = "انتخاب شعبه…"
+        floors = list(Floor.objects.all())
+        rooms = list(Room.objects.select_related("floor"))
+        self.fields["floor"] = forms.ModelChoiceField(
+            queryset=Floor.objects.all(), required=False, label="طبقه", empty_label="—",
+            widget=DataAttrSelect(option_attrs={str(f.pk): {"data-branch": str(f.branch_id)} for f in floors}))
+        self.fields["room"] = forms.ModelChoiceField(
+            queryset=Room.objects.all(), required=False, label="اتاق", empty_label="—",
+            widget=DataAttrSelect(option_attrs={
+                str(r.pk): {"data-branch": str(r.floor.branch_id), "data-floor": str(r.floor_id)} for r in rooms}))
+        for name in ("floor", "room"):
+            self.fields[name].widget.attrs["class"] = "form-select"
+        # ترتیب فیلدها مثل قبل است؛ کلاس‌دهی فیلدهای تازه
+        self.order_fields(self.Meta.fields)
         for name in ("serial_number", "asset_tag", "hostname"):
             self.fields[name].widget.attrs["dir"] = "ltr"
         for name in ("last_cleaned_at", "os_installed_at"):
@@ -234,3 +260,37 @@ class VerificationForm(PersianTextMixin, BootstrapFormMixin, forms.ModelForm):
         if not self.instance.pk:
             now = timezone.localtime(timezone.now()).replace(second=0, microsecond=0)
             self.initial.setdefault("verified_at", now)
+
+
+class FloorForm(PersianTextMixin, BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = Floor
+        fields = ["name", "level"]
+
+    def __init__(self, *args, branch, **kwargs):
+        self.branch = branch
+        super().__init__(*args, **kwargs)
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        clash = Floor.objects.filter(branch=self.branch, name=name).exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise ValidationError("در این شعبه طبقه‌ای با این نام وجود دارد.")
+        return name
+
+
+class RoomForm(PersianTextMixin, BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = Room
+        fields = ["name"]
+
+    def __init__(self, *args, floor, **kwargs):
+        self.floor = floor
+        super().__init__(*args, **kwargs)
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        clash = Room.objects.filter(floor=self.floor, name=name).exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise ValidationError("در این طبقه اتاقی با این نام وجود دارد.")
+        return name

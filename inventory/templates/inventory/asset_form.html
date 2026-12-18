@@ -42,6 +42,10 @@
   <div class="panel">
     <div class="panel-head"><h2>محل و مسئول</h2></div>
     <div class="form-grid">
+      <div class="field-pair full" data-structure>
+        {% include "includes/field.html" with field=form.floor css="" %}
+        {% include "includes/field.html" with field=form.room css="" %}
+      </div>
       {% include "includes/field.html" with field=form.location css="" %}
       {% include "includes/field.html" with field=form.assigned_to css="" %}
       {% include "includes/field.html" with field=form.notes css="full" %}

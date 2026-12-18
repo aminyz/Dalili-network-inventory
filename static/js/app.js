@@ -1,3 +1,14 @@
+// تغییر تم تیره/روشن (انتخاب کاربر ذخیره می‌شود؛ پیش‌فرض: تنظیم سیستم‌عامل)
+document.addEventListener("click", function (event) {
+  const button = event.target.closest("[data-theme-toggle]");
+  if (!button) return;
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  document.documentElement.dataset.bsTheme = next;
+  try { localStorage.setItem("theme", next); } catch (e) {}
+  document.dispatchEvent(new CustomEvent("themechange", { detail: next }));
+});
+
 // میان‌بر «/» برای رفتن به جست‌وجوی سراسری
 document.addEventListener("keydown", function (event) {
   if (event.key === "Escape") document.body.classList.remove("nav-open");
@@ -57,4 +68,34 @@ if (window.jalaliDatepicker) {
     if (flag) flag.checked = true;
     card.hidden = true;
   });
+})();
+
+// فرم دارایی: طبقه و اتاق بر اساس شعبه (و اتاق بر اساس طبقه) فیلتر می‌شوند
+(function () {
+  const wrapper = document.querySelector("[data-structure]");
+  const branch = document.getElementById("id_branch");
+  const floor = document.getElementById("id_floor");
+  const room = document.getElementById("id_room");
+  if (!wrapper || !branch || !floor || !room) return;
+
+  function apply(select, predicate) {
+    let selectedHidden = false;
+    Array.from(select.options).forEach(function (option) {
+      if (!option.value) return;
+      const show = predicate(option);
+      option.hidden = !show;
+      option.disabled = !show;
+      if (!show && option.selected) selectedHidden = true;
+    });
+    if (selectedHidden) select.value = "";
+  }
+  function refresh() {
+    apply(floor, function (o) { return o.dataset.branch === branch.value; });
+    apply(room, function (o) {
+      return o.dataset.branch === branch.value && (!floor.value || o.dataset.floor === floor.value);
+    });
+  }
+  branch.addEventListener("change", refresh);
+  floor.addEventListener("change", refresh);
+  refresh();
 })();

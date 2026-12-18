@@ -7,6 +7,7 @@
   <h1>{{ branch.name }} <span class="tag {% if branch.is_active %}tag-ok{% endif %}">{% if branch.is_active %}فعال{% else %}غیرفعال{% endif %}</span></h1>
   <div class="actions">
     {% if perms.inventory.add_asset and branch.is_active %}<a class="btn btn-primary" href="{% url 'inventory:asset_create' %}?branch={{ branch.pk }}">ثبت دارایی در این شعبه</a>{% endif %}
+    {% if perms.inventory.view_floor %}<a class="btn btn-outline-secondary" href="{% url 'inventory:branch_structure' branch.pk %}">طبقه‌ها و اتاق‌ها</a>{% endif %}
     {% if perms.inventory.change_branch %}
       <a class="btn btn-outline-secondary" href="{% url 'inventory:branch_update' branch.pk %}">ویرایش</a>
       <form method="post" action="{% url 'inventory:branch_toggle' branch.pk %}">{% csrf_token %}

@@ -34,7 +34,7 @@ def csv_response(filename_prefix, header, rows):
 
 ASSET_HEADER = [
     "شعبه", "نام دستگاه", "نوع", "سازنده", "مدل", "شماره سریال", "Asset Tag", "Hostname",
-    "سیستم‌عامل", "IP اصلی", "MAC اصلی", "Subnet Mask", "Gateway", "وضعیت", "محل قرارگیری",
+    "سیستم‌عامل", "IP اصلی", "MAC اصلی", "Subnet Mask", "Gateway", "وضعیت", "طبقه", "اتاق", "محل دقیق",
     "کاربر / مسئول", "آخرین بررسی (شمسی)", "نتیجه آخرین بررسی", "نیازمند بررسی",
     "آخرین تمیزکاری (شمسی)", "آخرین تعویض سیستم‌عامل (شمسی)",
 ]
@@ -51,7 +51,8 @@ def asset_rows(assets):
             asset.model, asset.serial_number, asset.asset_tag, asset.hostname, asset.os,
             nic.ip_address if nic else "", nic.mac_address if nic else "",
             nic.subnet_mask if nic else "", nic.gateway if nic else "",
-            statuses.get(asset.status, ""), asset.location, asset.assigned_to,
+            statuses.get(asset.status, ""), asset.floor.name if asset.floor_id else "",
+            asset.room.name if asset.room_id else "", asset.location, asset.assigned_to,
             format_jdate(asset.last_verified_at, fa=False),
             outcomes.get(asset.last_outcome, "") if asset.last_outcome else "",
             "بله" if asset.needs_review else "خیر",

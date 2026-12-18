@@ -12,7 +12,7 @@
     <div class="fact"><dt>Hostname</dt><dd class="ltr">{{ asset.hostname|default:"—" }}</dd></div>
     <div class="fact"><dt>آدرس IP</dt><dd class="ltr">{{ nic.ip_address|default:"—" }}</dd></div>
     <div class="fact"><dt>سیستم‌عامل</dt><dd class="ltr">{{ asset.os|default:"—" }}</dd></div>
-    <div class="fact"><dt>محل قرارگیری</dt><dd>{{ asset.location|default:"—" }}</dd></div>
+    <div class="fact"><dt>محل قرارگیری</dt><dd>{% if asset.floor %}{{ asset.floor.name }}{% if asset.room %} / {{ asset.room.name }}{% endif %}{% if asset.location %} · {{ asset.location }}{% endif %}{% else %}{{ asset.location|default:"—" }}{% endif %}</dd></div>
     <div class="fact"><dt>Asset Tag</dt><dd class="ltr">{{ asset.asset_tag|default:"—" }}</dd></div>
     <div class="fact"><dt>آخرین بازدید تمیزکاری</dt><dd>{% if asset.last_cleaned_at %}{{ asset.last_cleaned_at|jdate_long }}{% else %}ثبت نشده{% endif %}</dd></div>
     <div class="fact"><dt>آخرین تعویض سیستم‌عامل</dt><dd>{% if asset.os_installed_at %}{{ asset.os_installed_at|jdate_long }}{% else %}ثبت نشده{% endif %}</dd></div>

@@ -25,7 +25,8 @@
     <div class="fact"><dt>Asset Tag</dt><dd class="ltr">{{ asset.asset_tag|default:"—" }}</dd></div>
     <div class="fact"><dt>Hostname</dt><dd class="ltr">{{ asset.hostname|default:"—" }}</dd></div>
     <div class="fact"><dt>سیستم‌عامل</dt><dd class="ltr">{{ asset.os|default:"—" }}</dd></div>
-    <div class="fact"><dt>محل قرارگیری</dt><dd>{{ asset.location|default:"—" }}</dd></div>
+    <div class="fact"><dt>طبقه / اتاق</dt><dd>{% if asset.floor %}{{ asset.floor.name }}{% if asset.room %} / {{ asset.room.name }}{% endif %}{% else %}—{% endif %}</dd></div>
+    <div class="fact"><dt>محل دقیق</dt><dd>{{ asset.location|default:"—" }}</dd></div>
     <div class="fact"><dt>کاربر / مسئول</dt><dd>{{ asset.assigned_to|default:"—" }}</dd></div>
     <div class="fact"><dt>آخرین بررسی</dt><dd>{% if asset.last_verified_at %}{{ asset.last_verified_at|jdate }} <span class="sub">({{ asset.last_verified_at|jago }})</span>{% else %}هنوز بررسی نشده{% endif %}</dd></div>
     {% if asset.notes %}<div class="fact wide"><dt>توضیحات</dt><dd>{{ asset.notes|linebreaksbr }}</dd></div>{% endif %}

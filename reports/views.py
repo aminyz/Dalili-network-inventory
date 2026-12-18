@@ -94,7 +94,7 @@ class AssetsCsvView(PermissionRequiredMixin, View):
     permission_required = "inventory.view_asset"
 
     def get(self, request):
-        queryset = (Asset.objects.with_review_info().select_related("branch")
+        queryset = (Asset.objects.with_review_info().select_related("branch", "floor", "room")
                     .prefetch_related("interfaces"))
         queryset = filter_assets(queryset, request.GET).order_by("branch__name", "name")
         return exports.csv_response("assets", exports.ASSET_HEADER, exports.asset_rows(queryset))

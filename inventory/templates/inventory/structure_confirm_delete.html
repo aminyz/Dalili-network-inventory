@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1></div>
+<div class="panel panel-pad form-page">
+  <p>{{ kind }} «{{ object.name }}» حذف می‌شود{% if rooms %} همراه با <strong>{{ rooms|fa }}</strong> اتاق آن{% endif %}.
+    {% if devices %}<strong>{{ devices|fa }}</strong> دستگاه مرتبط حذف <strong>نمی‌شوند</strong>؛ فقط جایگاه‌شان خالی می‌شود.{% endif %}</p>
+  <form method="post" class="d-flex gap-2">{% csrf_token %}
+    <button type="submit" class="btn btn-danger">حذف {{ kind }}</button>
+    <a class="btn btn-outline-secondary" href="{{ back }}">انصراف</a>
+  </form>
+</div>
+{% endblock %}

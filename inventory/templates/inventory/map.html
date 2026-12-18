@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}نقشه سه‌بعدی{% endblock %}
+{% block content_class %}content-full{% endblock %}
+{% block content %}
+<div class="map-shell" id="map-shell"
+     data-overview="{% url 'inventory:map_overview' %}" data-search="{% url 'inventory:map_search' %}">
+  <div class="map-canvas" id="map-canvas"></div>
+  <div class="map-labels" id="map-labels"></div>
+
+  <div class="map-hud map-top">
+    <button type="button" class="icon-btn glass" id="map-back" hidden aria-label="بازگشت"><svg class="ico" style="transform:scaleX(-1)"><use href="#i-arrow"/></svg></button>
+    <div class="glass map-crumbs" id="map-crumbs"></div>
+    <div class="map-tools">
+      <div class="map-search">
+        <svg class="ico"><use href="#i-search"/></svg>
+        <input id="map-search-input" type="search" class="form-control" placeholder="پیدا کردن دستگاه…" autocomplete="off">
+        <div class="glass map-results" id="map-results" hidden></div>
+      </div>
+      <button type="button" class="icon-btn glass theme-toggle" data-theme-toggle title="تغییر تم" aria-label="تغییر تم"><svg class="ico i-sun"><use href="#i-sun"/></svg><svg class="ico i-moon"><use href="#i-moon"/></svg></button>
+      <button type="button" class="icon-btn glass" id="map-people" title="آدمک‌ها" aria-label="آدمک‌ها"><svg class="ico"><use href="#i-user"/></svg></button>
+      <button type="button" class="icon-btn glass" id="map-reset" title="بازگشت دوربین" aria-label="بازنشانی دوربین"><svg class="ico"><use href="#i-target"/></svg></button>
+      <button type="button" class="icon-btn glass" id="map-full" title="تمام‌صفحه" aria-label="تمام‌صفحه"><svg class="ico"><use href="#i-full"/></svg></button>
+    </div>
+  </div>
+
+  <aside class="glass map-hud map-panel" id="map-panel" aria-live="polite">
+    <button type="button" class="close" id="panel-close" aria-label="بستن">×</button>
+    <h3 id="panel-title"></h3>
+    <div id="panel-sub"></div>
+    <dl id="panel-rows"></dl>
+    <a class="btn btn-primary btn-sm w-100" id="panel-link" href="#">باز کردن شناسنامه</a>
+  </aside>
+
+  <div class="glass map-hud map-legend">
+    <span><i style="background:var(--ok)"></i>به‌روز</span>
+    <span><i style="background:var(--warn)"></i>نیازمند بررسی</span>
+    <span><i style="background:var(--danger)"></i>مشکل یا مغایرت</span>
+    <span><i style="background:var(--muted)"></i>غیرفعال</span>
+  </div>
+  <div class="glass map-hud map-hint">چرخاندن: درگ · زوم: اسکرول یا دو انگشت · کلیک روی شعبه، طبقه یا دستگاه</div>
+
+  <div class="map-loading" id="map-loading"><div class="map-spinner"></div></div>
+  <div class="map-fallback" id="map-fallback">
+    <div class="glass panel-pad" style="max-width:480px">
+      <strong>مرورگر شما نقشه سه‌بعدی (WebGL) را پشتیبانی نمی‌کند</strong>
+      <p class="sub mt-2">می‌توانید ساختار شعب را از این فهرست ببینید:</p>
+      <div id="map-fallback-list"></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "{% static 'vendor/three/three.module.js' %}", "three/addons/": "{% static 'vendor/three/addons/' %}" } }
+</script>
+<script type="module" src="{% static 'js/map/main.js' %}"></script>
+{% endblock %}
